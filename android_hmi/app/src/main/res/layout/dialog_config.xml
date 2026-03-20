@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView android:text="Label Offset (mm)"
+        android:textSize="13sp" android:textColor="#757575"/>
+    <EditText android:id="@+id/et_label_offset"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:inputType="numberDecimal" android:hint="e.g. 80.0"
+        android:layout_marginBottom="12dp"/>
+
+    <TextView android:text="Solenoid Dwell (ms)"
+        android:textSize="13sp" android:textColor="#757575"/>
+    <EditText android:id="@+id/et_solenoid_dwell"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:inputType="number" android:hint="e.g. 80"
+        android:layout_marginBottom="12dp"/>
+
+    <TextView android:text="Steps Per Label"
+        android:textSize="13sp" android:textColor="#757575"/>
+    <EditText android:id="@+id/et_steps_per_label"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:inputType="number" android:hint="e.g. 200"/>
+
+</LinearLayout>

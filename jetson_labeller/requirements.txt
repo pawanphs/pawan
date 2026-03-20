@@ -7,3 +7,6 @@ Jetson.GPIO>=2.0.17
 # Computer Vision
 opencv-python>=4.5.0
 numpy>=1.21.0
+
+# MQTT (Android HMI communication)
+paho-mqtt>=1.6.1

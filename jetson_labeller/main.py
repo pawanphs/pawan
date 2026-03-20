@@ -10,6 +10,12 @@ System state machine:
 
 Run:
     sudo python3 main.py [--no-camera] [--debug]
+
+Android HMI (MQTT):
+    Broker runs on Jetson:  mosquitto -c /etc/mosquitto/mosquitto.conf
+    Status topic  : labeller/status   (Jetson → Android, every 500 ms)
+    Command topic : labeller/command  (Android → Jetson)
+    Alert topic   : labeller/alert    (Jetson → Android, on events)
 """
 
 import sys
@@ -30,6 +36,7 @@ from hardware.gpio_io  import GpioIO
 from control.dispenser import LabelDispenser
 from vision.product_detector import ProductDetector
 from utils.stats import StatsLogger
+from comms.mqtt_bridge import MqttBridge
 
 # ── Logging setup ─────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -92,6 +99,11 @@ class SelfAdhesiveLabeller:
             log.info("Camera disabled — running in photoelectric sensor mode")
             self.detector = None
 
+        # ── MQTT bridge (Android HMI) ─────────────────────────────────────
+        log.info("Initialising MQTT bridge…")
+        self.mqtt = MqttBridge(self)
+        self.mqtt.start()
+
         # ── OS signal handling ────────────────────────────────────────────
         signal.signal(signal.SIGINT,  self._signal_handler)
         signal.signal(signal.SIGTERM, self._signal_handler)
@@ -127,6 +139,8 @@ class SelfAdhesiveLabeller:
         self.gpio.set_led_run(False)
         if self.detector:
             self.detector.stop()
+        if hasattr(self, 'mqtt'):
+            self.mqtt.publish_alert("fault", reason or "Unspecified fault")
 
     def reset_fault(self):
         if self.gpio.reset_estop():
@@ -216,6 +230,8 @@ class SelfAdhesiveLabeller:
         self.state = MachineState.SHUTDOWN
         if self.detector:
             self.detector.stop()
+        if hasattr(self, 'mqtt'):
+            self.mqtt.stop()
         self.encoder.cleanup()
         self.gpio.cleanup()
         self._stats.save()
