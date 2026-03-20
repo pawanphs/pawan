@@ -1,0 +1,9 @@
+# Self-Adhesive Labeller — Jetson Nano Dependencies
+# Install with:  pip3 install -r requirements.txt
+
+# GPIO (pre-installed on Jetson Nano JetPack)
+Jetson.GPIO>=2.0.17
+
+# Computer Vision
+opencv-python>=4.5.0
+numpy>=1.21.0
