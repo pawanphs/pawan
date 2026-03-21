@@ -125,21 +125,40 @@ class LabelDispenser:
             with self._lock:
                 self._busy = False
 
-    # ── Label Strip Advance ───────────────────────────────────────────────
+    # ── Label Strip Advance (closed-loop via gap sensor) ──────────────────
 
     def _advance_label_strip(self):
         """
-        Drives stepper motor to peel one label from the release liner.
-        Steps = DISP_STEPS_PER_LABEL (configured for label pitch).
+        Advance label strip using the gap sensor for closed-loop positioning.
+
+        Sequence:
+          1. Step one pulse at a time, reading gap sensor after every pulse.
+          2. On gap detected  → immediately step POST_GAP_STEPS more (fixed
+             mechanical offset: gap sensor position → label peel point).
+          3. Stop motor — label is now correctly positioned at the peel plate.
+
+        If the gap is not found within DISP_GAP_MAX_STEPS, a RuntimeError is
+        raised which the caller converts to a dispense fault.
         """
         self._io.stepper_enable()
         self._io.stepper_set_direction(forward=True)
-        self._io.stepper_step(
-            steps    = PinConfig.DISP_STEPS_PER_LABEL,
-            delay_us = PinConfig.DISP_STEP_DELAY_US
-        )
-        self._io.stepper_disable()
-        log.debug("Label strip advanced %d steps", PinConfig.DISP_STEPS_PER_LABEL)
+        try:
+            # Phase 1: step until gap sensor fires
+            steps_to_gap = self._io.stepper_step_until_gap(
+                max_steps = PinConfig.DISP_GAP_MAX_STEPS,
+                delay_us  = PinConfig.DISP_STEP_DELAY_US
+            )
+            log.debug("Gap detected after %d steps", steps_to_gap)
+
+            # Phase 2: fixed remaining pulses to reach peel point
+            self._io.stepper_step(
+                steps    = PinConfig.DISP_POST_GAP_STEPS,
+                delay_us = PinConfig.DISP_STEP_DELAY_US
+            )
+            log.debug("Label advanced %d post-gap steps to peel point",
+                      PinConfig.DISP_POST_GAP_STEPS)
+        finally:
+            self._io.stepper_disable()
 
     # ── Position Wait (encoder-synchronised) ──────────────────────────────
 

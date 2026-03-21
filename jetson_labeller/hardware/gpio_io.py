@@ -50,6 +50,8 @@ class GpioIO:
     def _setup_inputs(self):
         GPIO.setup(PinConfig.PRODUCT_SENSOR_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
         GPIO.setup(PinConfig.ESTOP_PIN,          GPIO.IN, pull_up_down=GPIO.PUD_UP)
+        # Label gap sensor — polled inside the step loop, no ISR needed
+        GPIO.setup(PinConfig.LABEL_GAP_PIN,      GPIO.IN, pull_up_down=GPIO.PUD_UP)
 
         GPIO.add_event_detect(
             PinConfig.PRODUCT_SENSOR_PIN,
@@ -102,6 +104,30 @@ class GpioIO:
             GPIO.output(PinConfig.DISP_STEP_PIN, GPIO.LOW)
             time.sleep(half_delay)
 
+    def stepper_step_until_gap(self,
+                               max_steps: int = PinConfig.DISP_GAP_MAX_STEPS,
+                               delay_us:  int = PinConfig.DISP_STEP_DELAY_US) -> int:
+        """
+        Step motor one pulse at a time, checking the label gap sensor after
+        every pulse.  Stops as soon as the gap sensor reads LOW (gap detected).
+
+        Returns:
+            Number of steps taken when gap was found.
+        Raises:
+            RuntimeError if gap not detected within max_steps (jam / label-out).
+        """
+        half_delay = delay_us / 2 / 1_000_000
+        for n in range(1, max_steps + 1):
+            GPIO.output(PinConfig.DISP_STEP_PIN, GPIO.HIGH)
+            time.sleep(half_delay)
+            GPIO.output(PinConfig.DISP_STEP_PIN, GPIO.LOW)
+            time.sleep(half_delay)
+            if GPIO.input(PinConfig.LABEL_GAP_PIN) == GPIO.LOW:  # gap detected
+                return n
+        raise RuntimeError(
+            f"Label gap not detected within {max_steps} steps — jam or label roll empty"
+        )
+
     # ── Solenoid (Tamp Pad) ────────────────────────────────────────────────
 
     def solenoid_extend(self):
@@ -134,6 +160,11 @@ class GpioIO:
     @property
     def product_present(self) -> bool:
         return GPIO.input(PinConfig.PRODUCT_SENSOR_PIN) == GPIO.LOW
+
+    @property
+    def label_gap_present(self) -> bool:
+        """True when the gap between labels is currently under the sensor."""
+        return GPIO.input(PinConfig.LABEL_GAP_PIN) == GPIO.LOW
 
     @property
     def estop_active(self) -> bool:

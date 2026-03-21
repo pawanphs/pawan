@@ -166,6 +166,7 @@ class MqttBridge:
                 "inhibited"     : d.is_inhibited,
                 "estop"         : self._labeller.gpio.estop_active,
                 "product_sensor": self._labeller.gpio.product_present,
+                "label_gap"     : self._labeller.gpio.label_gap_present,
                 # Config snapshot so HMI can display current settings
                 "config": {
                     "label_offset_mm"  : _cfg("ConveyorConfig", "LABEL_OFFSET_MM"),

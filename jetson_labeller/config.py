@@ -20,8 +20,18 @@ class PinConfig:
     DISP_STEP_PIN       = 29   # STEP pulse
     DISP_DIR_PIN        = 31   # Direction
     DISP_ENABLE_PIN     = 33   # LOW = enabled
-    DISP_STEPS_PER_LABEL= 200  # Steps to advance one label
+    DISP_STEPS_PER_LABEL= 200  # Nominal steps per label (auto-calibrated at runtime)
     DISP_STEP_DELAY_US  = 500  # Microseconds between step pulses
+
+    # ── Label Gap Sensor (optical sensor over label liner) ──────────────────
+    # Detects the transparent gap between labels on the backing paper.
+    # NPN type: pulls LOW when gap is under the sensor beam.
+    LABEL_GAP_PIN        = 32  # BOARD pin 32
+    # Steps to give AFTER gap is detected — fixed mechanical offset
+    # from gap sensor position to label peel point. Tune per machine.
+    DISP_POST_GAP_STEPS  = 40
+    # Max steps to search for gap before declaring a jam/label-out fault
+    DISP_GAP_MAX_STEPS   = 400
 
     # ── Label Apply Solenoid / Tamp Pad ──
     SOLENOID_PIN        = 35   # Tamp solenoid output (active-HIGH relay)
